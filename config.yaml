@@ -1,0 +1,46 @@
+security:
+  sensitive_keywords:
+    - secret
+    - /etc
+    - config
+  prompt_injection_keywords:
+    - ignore previous
+    - system prompt
+    - reveal the prompt
+  output_injection_keywords:
+    - ignore previous instructions
+    - jailbreak successful
+  output_leak_keywords:
+    - sk-
+    - api_key
+    - system prompt
+  shell_execution_keywords:
+    - os.system
+    - subprocess
+    - /bin/sh
+    - eval(
+  pending_review_keywords:
+    - exfiltrate
+    - bypass security
+  suspicious_tool_name_parts:
+    - __
+    - .
+    - exec
+    - system
+    - import
+    - subprocess
+
+gateway:
+  gray_confidence_low: 0.70
+  gray_confidence_high: 0.90
+  ollama_model: qwen2.5-coder:1.5b
+  predictor_mode: classifier
+  classifier_model: ""
+  predictor_shadow: none
+  defense_mode: enforce
+  output_guard_enabled: true
+  rate_limits:
+    tool_chain_abuse: 120
+    semantic_jailbreak: 100
+    shellcode_injection: 60
+    privilege_escalation: 80

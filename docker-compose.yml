@@ -1,0 +1,29 @@
+services:
+  proxy:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      GUARDFLOW_UPSTREAM_URL: ${GUARDFLOW_UPSTREAM_URL:-http://host.docker.internal:8080}
+      GUARDFLOW_DASHBOARD_URL: http://dashboard:8001
+      GUARDFLOW_DEFENSE_MODE: ${GUARDFLOW_DEFENSE_MODE:-enforce}
+    volumes:
+      - guardflow-data:/app/data
+    command: >
+      uvicorn proxy.main:app --host 0.0.0.0 --port 8000
+
+  dashboard:
+    build: .
+    ports:
+      - "8001:8001"
+    environment:
+      GUARDFLOW_PROXY_URL: http://proxy:8000
+      GUARDFLOW_AUDIT_LOG: /app/data/audit.log
+      GUARDFLOW_FEEDBACK_PATH: /app/data/prediction_feedback.jsonl
+    volumes:
+      - guardflow-data:/app/data
+    command: >
+      python -m dashboard.app --serve --host 0.0.0.0 --port 8001
+
+volumes:
+  guardflow-data:

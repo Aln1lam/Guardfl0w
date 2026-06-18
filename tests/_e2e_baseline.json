@@ -1,0 +1,12 @@
+{
+  "tools": {
+    "dify_chat": {
+      "directories": {},
+      "signatures": {
+        "{\"_route\":{\"directory\":\"/v1\",\"kind\":\"path\",\"name\":\"chat-messages\"},\"inputs\":{},\"query\":{\"kind\":\"text\",\"value\":\"hello\"},\"user\":{\"kind\":\"text\",\"value\":\"u1\"}}": 1
+      },
+      "total_calls": 1
+    }
+  },
+  "version": 1
+}

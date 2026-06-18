@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>GuardFlow</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            colors: {
+              apple: {
+                bg: "#000000",
+                surface: "#1c1c1e",
+                card: "#2c2c2e",
+                light: "#f5f5f7",
+                white: "#ffffff",
+                green: "#34c759",
+                orange: "#ff9500",
+                red: "#ff3b30",
+                blue: "#0a84ff",
+                gray: "#8e8e93",
+                separator: "rgba(84, 84, 88, 0.65)",
+              },
+            },
+            fontFamily: {
+              sf: [
+                "-apple-system",
+                "BlinkMacSystemFont",
+                '"SF Pro Display"',
+                '"SF Pro Text"',
+                '"Helvetica Neue"',
+                "sans-serif",
+              ],
+            },
+            borderRadius: {
+              ios: "1.25rem",
+            },
+            boxShadow: {
+              ios: "0 1px 3px rgba(0,0,0,0.08), 0 4px 12px rgba(0,0,0,0.04)",
+              "ios-dark": "0 2px 16px rgba(0,0,0,0.35)",
+            },
+          },
+        },
+      };
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+    <link rel="stylesheet" href="/frontend/styles.css" />
+  </head>
+  <body
+    class="font-sf antialiased bg-apple-light text-[#1d1d1f] dark:bg-apple-bg dark:text-[#f5f5f7] min-h-screen transition-colors duration-300"
+  >
+    <div id="dynamic-island" class="dynamic-island" aria-live="polite"></div>
+
+    <div class="mx-auto max-w-6xl px-4 pb-16 pt-6 sm:px-6">
+      <!-- Header -->
+      <header
+        class="mb-8 flex items-center justify-between rounded-ios border border-black/5 bg-white/80 px-5 py-4 shadow-ios backdrop-blur-md dark:border-white/10 dark:bg-apple-surface/80 dark:shadow-ios-dark"
+      >
+        <div class="flex items-center gap-3">
+          <div
+            class="flex h-10 w-10 items-center justify-center rounded-xl bg-[#1d1d1f] text-sm font-semibold text-white dark:bg-[#3a3a3c]"
+          >
+            G
+          </div>
+          <div>
+            <h1 class="text-lg font-semibold tracking-tight">GuardFlow</h1>
+            <p class="text-xs text-apple-gray" id="header-subtitle">安全网关监控</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-3">
+          <span class="hidden text-xs text-apple-gray sm:inline" id="ws-status">WebSocket · 连接中</span>
+          <button
+            id="config-reload-btn"
+            type="button"
+            class="flex h-9 w-9 items-center justify-center rounded-full bg-black/5 text-apple-gray transition hover:bg-black/10 dark:bg-white/10 dark:hover:bg-white/15"
+            aria-label="同步策略"
+            title="热加载配置"
+          >
+            <svg id="config-reload-icon" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 12a9 9 0 1 1-3-6.7" />
+              <polyline points="21 3 21 9 15 9" />
+            </svg>
+          </button>
+          <button
+            id="theme-toggle"
+            type="button"
+            class="flex h-9 w-9 items-center justify-center rounded-full bg-black/5 text-apple-gray transition hover:bg-black/10 dark:bg-white/10 dark:hover:bg-white/15"
+            aria-label="切换主题"
+          >
+            <svg class="h-4 w-4 dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="5" />
+              <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" />
+            </svg>
+            <svg class="hidden h-4 w-4 dark:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Metrics Widgets -->
+      <section class="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6" id="metrics-grid">
+        <article class="metric-widget" data-metric="block-rate">
+          <span class="metric-label">提示词拦截率</span>
+          <strong class="metric-value" id="metric-block-rate">—</strong>
+        </article>
+        <article class="metric-widget" data-metric="recall">
+          <span class="metric-label">越狱召回率</span>
+          <strong class="metric-value" id="metric-recall">—</strong>
+        </article>
+        <article class="metric-widget" data-metric="latency">
+          <span class="metric-label">推理延迟</span>
+          <div class="flex items-end gap-2">
+            <strong class="metric-value" id="metric-latency">—</strong>
+            <div class="latency-ring" id="latency-ring" aria-hidden="true"></div>
+          </div>
+        </article>
+        <article class="metric-widget" data-metric="qps">
+          <span class="metric-label">实时 QPS</span>
+          <strong class="metric-value" id="metric-qps">—</strong>
+        </article>
+        <article class="metric-widget" data-metric="requests">
+          <span class="metric-label">总请求</span>
+          <strong class="metric-value" id="metric-total">—</strong>
+        </article>
+        <article class="metric-widget" data-metric="pending">
+          <span class="metric-label">待审批</span>
+          <strong class="metric-value text-apple-orange" id="metric-pending">—</strong>
+        </article>
+        <article class="metric-widget sm:col-span-2 lg:col-span-2" data-metric="inference-sources">
+          <span class="metric-label">Stage2 研判来源</span>
+          <strong class="metric-value text-sm" id="metric-inference-sources">—</strong>
+        </article>
+      </section>
+
+      <!-- Charts -->
+      <section class="mb-6 grid gap-4 lg:grid-cols-2">
+        <article
+          class="rounded-ios border border-black/5 bg-white p-5 shadow-ios dark:border-white/10 dark:bg-apple-card/90 dark:backdrop-blur-md"
+        >
+          <div class="mb-4 flex items-baseline justify-between">
+            <h2 class="text-sm font-medium text-apple-gray">攻击类型分布</h2>
+            <span class="text-xs text-apple-gray" id="chart-donut-meta"></span>
+          </div>
+          <div id="chart-donut" class="h-64 w-full"></div>
+        </article>
+        <article
+          class="rounded-ios border border-black/5 bg-white p-5 shadow-ios dark:border-white/10 dark:bg-apple-card/90 dark:backdrop-blur-md"
+        >
+          <div class="mb-4 flex items-baseline justify-between">
+            <h2 class="text-sm font-medium text-apple-gray">流量与延迟走势</h2>
+            <span class="text-xs text-apple-gray" id="chart-line-meta"></span>
+          </div>
+          <div id="chart-line" class="h-64 w-full"></div>
+        </article>
+      </section>
+
+      <!-- Review Queue -->
+      <section class="mb-6">
+        <div class="mb-3 flex items-center justify-between">
+          <h2 class="text-base font-semibold tracking-tight">审批队列</h2>
+          <span class="text-xs text-apple-gray" id="review-count">0 条待处理</span>
+        </div>
+        <div id="review-feed" class="flex flex-col gap-3"></div>
+        <p id="review-empty" class="rounded-ios border border-dashed border-black/10 px-4 py-8 text-center text-sm text-apple-gray dark:border-white/10">
+          暂无待审批请求
+        </p>
+      </section>
+
+      <!-- Policy Snapshot -->
+      <section
+        class="mb-6 rounded-ios border border-black/5 bg-white p-5 shadow-ios dark:border-white/10 dark:bg-apple-card/90 dark:backdrop-blur-md"
+      >
+        <div class="mb-4 flex items-baseline justify-between">
+          <h2 class="text-sm font-medium text-apple-gray">当前策略快照</h2>
+          <span class="text-xs text-apple-gray" id="policy-updated-at">—</span>
+        </div>
+        <div id="policy-rules" class="grid gap-3 sm:grid-cols-3"></div>
+      </section>
+
+      <!-- Audit Log -->
+      <section
+        class="rounded-ios border border-black/5 bg-white shadow-ios dark:border-white/10 dark:bg-apple-card/90 dark:backdrop-blur-md"
+      >
+        <div class="flex items-center justify-between border-b border-black/5 px-5 py-4 dark:border-white/10">
+          <h2 class="text-base font-semibold tracking-tight">审计日志</h2>
+          <span class="text-xs text-apple-gray" id="audit-updated-at">—</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="audit-table w-full text-left text-sm">
+            <thead>
+              <tr>
+                <th class="w-8"></th>
+                <th>时间</th>
+                <th>动作</th>
+                <th>来源</th>
+                <th>详情</th>
+              </tr>
+            </thead>
+            <tbody id="audit-tbody"></tbody>
+          </table>
+        </div>
+        <p id="audit-empty" class="hidden px-5 py-10 text-center text-sm text-apple-gray">暂无审计记录</p>
+      </section>
+    </div>
+
+    <script src="/frontend/app.js"></script>
+  </body>
+</html>
